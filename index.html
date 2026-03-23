@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#1a3a6b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Horário Escolar">
+<meta name="description" content="Horário de Aulas - Escola Salinas da Margarida 2026">
+<title>Horário Escolar 2026</title>
+<link rel="manifest" href="#" id="manifest-link">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --navy: #1a3a6b;
+    --navy-light: #254d8f;
+    --gold: #f0a500;
+    --bg: #f4f6fb;
+    --text: #1c2333;
+    --text-muted: #5a6480;
+    --border: #dde3f0;
+    --shadow: 0 4px 24px rgba(26,58,107,0.10);
+    --radius: 16px;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { font-family:'DM Sans',sans-serif; background:var(--bg); color:var(--text); min-height:100vh; overflow-x:hidden; }
+
+  .header { background:linear-gradient(135deg,var(--navy) 0%,var(--navy-light) 100%); color:white; padding:20px 16px 0; position:sticky; top:0; z-index:100; box-shadow:0 2px 20px rgba(0,0,0,0.3); }
+  .header-top { display:flex; align-items:center; justify-content:space-between; margin-bottom:16px; }
+  .school-name { font-family:'Syne',sans-serif; font-size:15px; font-weight:700; line-height:1.2; flex:1; }
+  .school-name span { display:block; font-size:11px; font-weight:400; opacity:.75; margin-top:2px; }
+  .year-badge { background:var(--gold); color:var(--navy); font-family:'Syne',sans-serif; font-weight:800; font-size:13px; padding:4px 10px; border-radius:20px; }
+
+  .period-toggle { display:flex; background:rgba(255,255,255,.12); border-radius:12px; padding:4px; margin-bottom:12px; }
+  .period-btn { flex:1; padding:8px; border:none; background:transparent; color:rgba(255,255,255,.7); font-family:'Syne',sans-serif; font-size:13px; font-weight:600; border-radius:8px; cursor:pointer; transition:all .2s; }
+  .period-btn.active { background:white; color:var(--navy); }
+
+  .class-scroll { display:flex; gap:8px; overflow-x:auto; padding-bottom:12px; scrollbar-width:none; }
+  .class-scroll::-webkit-scrollbar { display:none; }
+  .class-chip { flex-shrink:0; padding:6px 14px; border-radius:20px; border:1.5px solid rgba(255,255,255,.3); background:transparent; color:rgba(255,255,255,.8); font-family:'Syne',sans-serif; font-size:12px; font-weight:600; cursor:pointer; transition:all .2s; white-space:nowrap; }
+  .class-chip.active { background:var(--gold); border-color:var(--gold); color:var(--navy); }
+
+  .day-tabs { background:white; display:flex; border-bottom:2px solid var(--border); overflow-x:auto; scrollbar-width:none; position:sticky; top:165px; z-index:90; box-shadow:0 2px 8px rgba(0,0,0,.06); }
+  .day-tabs::-webkit-scrollbar { display:none; }
+  .day-tab { flex:1; min-width:60px; padding:12px 4px; text-align:center; border:none; background:transparent; cursor:pointer; font-family:'Syne',sans-serif; font-size:12px; font-weight:600; color:var(--text-muted); border-bottom:3px solid transparent; margin-bottom:-2px; transition:all .2s; }
+  .day-tab.active { color:var(--navy); border-bottom-color:var(--gold); }
+  .day-tab .day-num { display:block; font-size:18px; font-weight:700; line-height:1; margin-bottom:2px; }
+
+  .main { padding:16px; max-width:500px; margin:0 auto; }
+  .schedule-list { display:flex; flex-direction:column; gap:10px; }
+
+  .aula-card { background:white; border-radius:var(--radius); padding:16px; display:flex; align-items:center; gap:14px; box-shadow:var(--shadow); border-left:4px solid var(--navy); animation:slideIn .3s ease forwards; opacity:0; transform:translateY(10px); }
+  .aula-card:nth-child(1){animation-delay:.05s}.aula-card:nth-child(2){animation-delay:.10s}.aula-card:nth-child(3){animation-delay:.15s}.aula-card:nth-child(4){animation-delay:.20s}.aula-card:nth-child(5){animation-delay:.25s}
+  @keyframes slideIn { to { opacity:1; transform:translateY(0); } }
+
+  .aula-num { width:32px; height:32px; border-radius:50%; background:var(--navy); color:white; font-family:'Syne',sans-serif; font-size:14px; font-weight:700; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+  .aula-info { flex:1; }
+  .aula-time { font-size:11px; color:var(--text-muted); font-weight:500; margin-bottom:3px; }
+  .aula-disciplina { font-family:'Syne',sans-serif; font-size:15px; font-weight:700; color:var(--text); margin-bottom:2px; }
+  .aula-professor { font-size:13px; color:var(--text-muted); display:flex; align-items:center; gap:4px; }
+  .aula-professor::before { content:''; display:inline-block; width:6px; height:6px; border-radius:50%; background:#12b09c; }
+
+  .aula-card.mat{border-left-color:#e74c3c}.aula-card.mat .aula-num{background:#e74c3c}
+  .aula-card.port{border-left-color:#3498db}.aula-card.port .aula-num{background:#3498db}
+  .aula-card.hist{border-left-color:#8e44ad}.aula-card.hist .aula-num{background:#8e44ad}
+  .aula-card.geo{border-left-color:#27ae60}.aula-card.geo .aula-num{background:#27ae60}
+  .aula-card.cie{border-left-color:#16a085}.aula-card.cie .aula-num{background:#16a085}
+  .aula-card.edf{border-left-color:#e67e22}.aula-card.edf .aula-num{background:#e67e22}
+  .aula-card.arte{border-left-color:#e91e8c}.aula-card.arte .aula-num{background:#e91e8c}
+  .aula-card.ing{border-left-color:#f39c12}.aula-card.ing .aula-num{background:#f39c12}
+  .aula-card.lpt{border-left-color:#2c3e50}.aula-card.lpt .aula-num{background:#2c3e50}
+  .aula-card.rel{border-left-color:#7f8c8d}.aula-card.rel .aula-num{background:#7f8c8d}
+
+  .empty-state { text-align:center; padding:60px 20px; color:var(--text-muted); }
+  .empty-state .icon { font-size:48px; margin-bottom:12px; }
+
+  .legend { margin-top:24px; background:white; border-radius:var(--radius); padding:16px; box-shadow:var(--shadow); }
+  .legend h3 { font-family:'Syne',sans-serif; font-size:13px; font-weight:700; color:var(--text-muted); text-transform:uppercase; letter-spacing:1px; margin-bottom:12px; }
+  .legend-grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .legend-item { display:flex; align-items:center; gap:8px; font-size:12px; }
+  .legend-dot { width:10px; height:10px; border-radius:50%; flex-shrink:0; }
+
+  .install-banner { position:fixed; bottom:0; left:0; right:0; background:linear-gradient(135deg,var(--navy),var(--navy-light)); color:white; padding:16px; display:flex; align-items:center; justify-content:space-between; gap:12px; z-index:200; box-shadow:0 -4px 20px rgba(0,0,0,.2); transform:translateY(100%); transition:transform .4s ease; }
+  .install-banner.show { transform:translateY(0); }
+  .install-banner-text { flex:1; }
+  .install-banner-text strong { font-family:'Syne',sans-serif; font-size:14px; display:block; }
+  .install-banner-text span { font-size:12px; opacity:.8; }
+  .install-btn { background:var(--gold); color:var(--navy); border:none; padding:10px 18px; border-radius:10px; font-family:'Syne',sans-serif; font-size:13px; font-weight:700; cursor:pointer; white-space:nowrap; flex-shrink:0; }
+  .install-close { background:transparent; border:none; color:rgba(255,255,255,.6); font-size:20px; cursor:pointer; padding:4px; line-height:1; }
+
+  .ios-modal { display:none; position:fixed; inset:0; background:rgba(0,0,0,.5); z-index:300; align-items:flex-end; justify-content:center; }
+  .ios-modal.show { display:flex; }
+  .ios-modal-inner { background:white; border-radius:20px 20px 0 0; padding:24px; width:100%; max-width:500px; }
+  .ios-modal-inner h3 { font-family:'Syne',sans-serif; font-size:18px; font-weight:700; margin-bottom:16px; color:var(--navy); }
+  .ios-steps { list-style:none; }
+  .ios-steps li { display:flex; align-items:flex-start; gap:12px; padding:10px 0; border-bottom:1px solid var(--border); font-size:14px; }
+  .ios-steps li:last-child { border:none; }
+  .ios-steps .step-num { width:24px; height:24px; border-radius:50%; background:var(--navy); color:white; font-size:12px; font-weight:700; display:flex; align-items:center; justify-content:center; flex-shrink:0; margin-top:1px; }
+  .ios-close-btn { width:100%; margin-top:16px; background:var(--navy); color:white; border:none; padding:14px; border-radius:12px; font-family:'Syne',sans-serif; font-size:15px; font-weight:700; cursor:pointer; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-top">
+    <div class="school-name">Escola Modelo de Conceição- CPM<span>Hŕário de Aulas</span></div>
+    <div class="year-badge">2026</div>
+  </div>
+  <div class="period-toggle">
+    <button class="period-btn active" id="btnMat" onclick="setPeriod('mat')">☀️ Matutino</button>
+    <button class="period-btn" id="btnVes" onclick="setPeriod('ves')">🌅 Vespertino</button>
+  </div>
+  <div class="class-scroll" id="classScroll"></div>
+</div>
+
+<div class="day-tabs">
+  <button class="day-tab active" onclick="setDay(0)"><span class="day-num">S</span>Seg</button>
+  <button class="day-tab" onclick="setDay(1)"><span class="day-num">T</span>Ter</button>
+  <button class="day-tab" onclick="setDay(2)"><span class="day-num">Q</span>Qua</button>
+  <button class="day-tab" onclick="setDay(3)"><span class="day-num">Q</span>Qui</button>
+  <button class="day-tab" onclick="setDay(4)"><span class="day-num">S</span>Sex</button>
+</div>
+
+<div class="main">
+  <div class="schedule-list" id="scheduleList"></div>
+  <div class="legend">
+    <h3>Legenda</h3>
+    <div class="legend-grid" id="legendGrid"></div>
+  </div>
+</div>
+
+<div class="install-banner" id="installBanner">
+  <div class="install-banner-text">
+    <strong>📲 Instalar no celular</strong>
+    <span>Acesse seu horário offline, como app nativo</span>
+  </div>
+  <button class="install-btn" onclick="handleInstall()">Instalar</button>
+  <button class="install-close" onclick="closeBanner()">✕</button>
+</div>
+
+<div class="ios-modal" id="iosModal">
+  <div class="ios-modal-inner">
+    <h3>📲 Instalar no iPhone / iPad</h3>
+    <ul class="ios-steps">
+      <li><span class="step-num">1</span>Toque no ícone ⬆️ de compartilhamento no Safari</li>
+      <li><span class="step-num">2</span>Role e toque em <strong>"Adicionar à Tela de Início"</strong></li>
+      <li><span class="step-num">3</span>Toque em <strong>"Adicionar"</strong> no canto superior direito</li>
+    </ul>
+    <button class="ios-close-btn" onclick="document.getElementById('iosModal').classList.remove('show')">Entendi!</button>
+  </div>
+</div>
+
+<script>
+// =============================================================
+// DADOS — transcritos célula por célula das imagens ampliadas
+// Índices: 0=Seg 1=Ter 2=Qua 3=Qui 4=Sex  |  aula 0=1ª ... 4=5ª
+// =============================================================
+
+const MAT_TIMES = ['07:30–08:15','08:15–09:00','09:00–09:45','10:00–10:45','10:45–11:30'];
+const VES_TIMES = ['13:00–13:45','13:45–14:30','14:30–15:15','15:30–16:15','16:15–17:00'];
+
+/* ---- MATUTINO ---- */
+const matutino = {
+  '6ºM1': {
+    0:[{d:'MATEMÁTICA',p:'Luciene'},{d:'MATEMÁTICA',p:'Luciene'},{d:'ARTE',p:'Dôrinha'},{d:'PORTUGUÊS',p:'Jacilene'},{d:'PORTUGUÊS',p:'Jacilene'}],
+    1:[{d:'EDF',p:'Naildes'},{d:'EDF',p:'Naildes'},{d:'PORTUGUÊS',p:'Jacilene'},{d:'INGLÊS',p:'Denise'},{d:'ARTE',p:'Dôrinha'}],
+    2:[{d:'PORTUGUÊS',p:'Jacilene'},{d:'PORTUGUÊS',p:'Jacilene'},{d:'CIÊNCIAS',p:'Gilmara'},{d:'MATEMÁTICA',p:'Luciene'},{d:'MATEMÁTICA',p:'Luciene'}],
+    3:[{d:'CIÊNCIAS',p:'Gilmara'},{d:'CIÊNCIAS',p:'Gilmara'},{d:'HISTÓRIA',p:'Regina'},{d:'HISTÓRIA',p:'Regina'},{d:'REL',p:'Regina'}],
+    4:[{d:'LPT',p:'Lidiane'},{d:'LPT',p:'Lidiane'},{d:'GEOGRAFIA',p:'Dôrinha'},{d:'GEOGRAFIA',p:'Dôrinha'},{d:'INGLÊS',p:'Denise'}],
+  },
+  '6ºM2': {
+    0:[{d:'PORTUGUÊS',p:'Jacilene'},{d:'ARTE',p:'Dôrinha'},{d:'MATEMÁTICA',p:'Luciene'},{d:'MATEMÁTICA',p:'Luciene'},{d:'CIÊNCIAS',p:'Gilmara'}],
+    1:[{d:'CIÊNCIAS',p:'Gilmara'},{d:'HISTÓRIA',p:'Regina'},{d:'HISTÓRIA',p:'Regina'},{d:'PORTUGUÊS',p:'Jacilene'},{d:'PORTUGUÊS',p:'Jacilene'}],
+    2:[{d:'LPT',p:'Lidiane'},{d:'MATEMÁTICA',p:'Luciene'},{d:'MATEMÁTICA',p:'Luciene'},{d:'CIÊNCIAS',p:'Gilmara'},{d:'REL',p:'Regina'}],
+    3:[{d:'PORTUGUÊS',p:'Jacilene'},{d:'PORTUGUÊS',p:'Jacilene'},{d:'GEOGRAFIA',p:'Dôrinha'},{d:'GEOGRAFIA',p:'Dôrinha'},{d:'INGLÊS',p:'Denise'}],
+    4:[{d:'EDF',p:'Naildes'},{d:'EDF',p:'Naildes'},{d:'LPT',p:'Lidiane'},{d:'INGLÊS',p:'Denise'},{d:'ARTE',p:'Dôrinha'}],
+  },
+  '7ºM1': {
+    0:[{d:'HISTÓRIA',p:'Regina'},{d:'HISTÓRIA',p:'Regina'},{d:'EDF',p:'Naildes'},{d:'PORTUGUÊS',p:'Lidiane'},{d:'PORTUGUÊS',p:'Lidiane'}],
+    1:[{d:'GEOGRAFIA',p:'Dôrinha'},{d:'GEOGRAFIA',p:'Dôrinha'},{d:'PORTUGUÊS',p:'Lidiane'},{d:'INGLÊS',p:'Denise'},{d:'EDF',p:'Naildes'}],
+    2:[{d:'CIÊNCIAS',p:'Gilmara'},{d:'PORTUGUÊS',p:'Lidiane'},{d:'PORTUGUÊS',p:'Lidiane'},{d:'MATEMÁTICA',p:'Jacó'},{d:'MATEMÁTICA',p:'Jacó'}],
+    3:[{d:'REL',p:'Regina'},{d:'ARTE',p:'Dôrinha'},{d:'CIÊNCIAS',p:'Gilmara'},{d:'INGLÊS',p:'Denise'},{d:'ARTE',p:'Dôrinha'}],
+    4:[{d:'CIÊNCIAS',p:'Gilmara'},{d:'LPT',p:'Samala'},{d:'LPT',p:'Samala'},{d:'MATEMÁTICA',p:'Jacó'},{d:'MATEMÁTICA',p:'Jacó'}],
+  },
+  '7ºM2': {
+    0:[{d:'CIÊNCIAS',p:'Gilmara'},{d:'PORTUGUÊS',p:'Jacilene'},{d:'PORTUGUÊS',p:'Jacilene'},{d:'GEOGRAFIA',p:'Dôrinha'},{d:'GEOGRAFIA',p:'Dôrinha'}],
+    1:[{d:'REL',p:'Regina'},{d:'PORTUGUÊS',p:'Jacilene'},{d:'EDF',p:'Naildes'},{d:'ARTE',p:'Dôrinha'},{d:'CIÊNCIAS',p:'Gilmara'}],
+    2:[{d:'MATEMÁTICA',p:'Jacó'},{d:'MATEMÁTICA',p:'Jacó'},{d:'HISTÓRIA',p:'Regina'},{d:'HISTÓRIA',p:'Regina'},{d:'CIÊNCIAS',p:'Gilmara'}],
+    3:[{d:'MATEMÁTICA',p:'Jacó'},{d:'MATEMÁTICA',p:'Jacó'},{d:'INGLÊS',p:'Denise'},{d:'PORTUGUÊS',p:'Jacilene'},{d:'PORTUGUÊS',p:'Jacilene'}],
+    4:[{d:'ARTE',p:'Dôrinha'},{d:'INGLÊS',p:'Denise'},{d:'EDF',p:'Naildes'},{d:'LPT',p:'Samala'},{d:'LPT',p:'Samala'}],
+  },
+  '8ºM1': {
+    0:[{d:'ARTE',p:'Dôrinha'},{d:'PORTUGUÊS',p:'Lidiane'},{d:'MATEMÁTICA',p:'Jacó'},{d:'EDF',p:'Naildes'},{d:'EDF',p:'Naildes'}],
+    1:[{d:'LPT',p:'Jacilene'},{d:'GEOGRAFIA',p:'Ivonete'},{d:'GEOGRAFIA',p:'Ivonete'},{d:'PORTUGUÊS',p:'Lidiane'},{d:'PORTUGUÊS',p:'Lidiane'}],
+    2:[{d:'HISTÓRIA',p:'Regina'},{d:'HISTÓRIA',p:'Regina'},{d:'CIÊNCIAS',p:'Ivonete'},{d:'CIÊNCIAS',p:'Ivonete'},{d:'LPT',p:'Jacilene'}],
+    3:[{d:'INGLÊS',p:'Denise'},{d:'REL',p:'Regina'},{d:'',p:''},{d:'MATEMÁTICA',p:'Jacó'},{d:'MATEMÁTICA',p:'Jacó'}],
+    4:[{d:'INGLÊS',p:'Denise'},{d:'ARTE',p:'Dôrinha'},{d:'MATEMÁTICA',p:'Jacó'},{d:'PORTUGUÊS',p:'Lidiane'},{d:'PORTUGUÊS',p:'Lidiane'}],
+  },
+  '9ºM1': {
+    0:[{d:'MATEMÁTICA',p:'Jacó'},{d:'MATEMÁTICA',p:'Jacó'},{d:'PORTUGUÊS',p:'Lidiane'},{d:'CIÊNCIAS',p:'Gilmara'},{d:'REL',p:'Regina'}],
+    1:[{d:'PORTUGUÊS',p:'Lidiane'},{d:'PORTUGUÊS',p:'Lidiane'},{d:'ARTE',p:'Dôrinha'},{d:'HISTÓRIA',p:'Regina'},{d:'HISTÓRIA',p:'Regina'}],
+    2:[{d:'GEOGRAFIA',p:'Ivonete'},{d:'GEOGRAFIA',p:'Ivonete'},{d:'LPT',p:'Jacilene'},{d:'PORTUGUÊS',p:'Lidiane'},{d:'PORTUGUÊS',p:'Lidiane'}],
+    3:[{d:'ARTE',p:'Dôrinha'},{d:'INGLÊS',p:'Denise'},{d:'LPT',p:'Jacilene'},{d:'CIÊNCIAS',p:'Gilmara'},{d:'CIÊNCIAS',p:'Gilmara'}],
+    4:[{d:'MATEMÁTICA',p:'Jacó'},{d:'MATEMÁTICA',p:'Jacó'},{d:'INGLÊS',p:'Denise'},{d:'EDF',p:'Naildes'},{d:'EDF',p:'Naildes'}],
+  },
+};
+
+/* ---- VESPERTINO ---- */
+const vespertino = {
+  '6º/7ºV1': {
+    0:[{d:'HISTÓRIA',p:'Regina'},{d:'HISTÓRIA',p:'Regina'},{d:'GEOGRAFIA',p:'Dôrinha'},{d:'GEOGRAFIA',p:'Dôrinha'},{d:'PORTUGUÊS',p:'Jacilene'}],
+    1:[{d:'CIÊNCIAS',p:'Gilmara'},{d:'CIÊNCIAS',p:'Gilmara'},{d:'MATEMÁTICA',p:'Luciene'},{d:'MATEMÁTICA',p:'Luciene'},{d:'MATEMÁTICA',p:'Luciene'}],
+    2:[{d:'PORTUGUÊS',p:'Jacilene'},{d:'PORTUGUÊS',p:'Jacilene'},{d:'MATEMÁTICA',p:'Luciene'},{d:'MATEMÁTICA',p:'Luciene'},{d:'CIÊNCIAS',p:'Gilmara'}],
+    3:[{d:'HISTÓRIA',p:'Regina'},{d:'GEOGRAFIA',p:'Dôrinha'},{d:'GEOGRAFIA',p:'Dôrinha'},{d:'PORTUGUÊS',p:'Jacilene'},{d:'PORTUGUÊS',p:'Jacilene'}],
+    4:[],
+  },
+  '8º/9ºV1': {
+    0:[{d:'GEOGRAFIA',p:'Ivonete'},{d:'GEOGRAFIA',p:'Ivonete'},{d:'HISTÓRIA',p:'Regina'},{d:'MATEMÁTICA',p:'Jacó'},{d:'MATEMÁTICA',p:'Jacó'}],
+    1:[{d:'GEOGRAFIA',p:'Ivonete'},{d:'GEOGRAFIA',p:'Ivonete'},{d:'CIÊNCIAS',p:'Gilmara'},{d:'PORTUGUÊS',p:'Lidiane'},{d:'PORTUGUÊS',p:'Lidiane'}],
+    2:[{d:'PORTUGUÊS',p:'Lidiane'},{d:'PORTUGUÊS',p:'Lidiane'},{d:'PORTUGUÊS',p:'Lidiane'},{d:'MATEMÁTICA',p:'Jacó'},{d:'MATEMÁTICA',p:'Jacó'}],
+    3:[{d:'CIÊNCIAS',p:'Gilmara'},{d:'CIÊNCIAS',p:'Gilmara'},{d:'MATEMÁTICA',p:'Jacó'},{d:'HISTÓRIA',p:'Regina'},{d:'HISTÓRIA',p:'Regina'}],
+    4:[],
+  },
+  '8ºV1': {
+    0:[{d:'MATEMÁTICA',p:'Jacó'},{d:'MATEMÁTICA',p:'Jacó'},{d:'PORTUGUÊS',p:'Jacilene'},{d:'EDF',p:'Naildes'},{d:'EDF',p:'Naildes'}],
+    1:[{d:'HISTÓRIA',p:'Regina'},{d:'HISTÓRIA',p:'Regina'},{d:'GEOGRAFIA',p:'Ivonete'},{d:'GEOGRAFIA',p:'Ivonete'},{d:'CIÊNCIAS',p:'Gilmara'}],
+    2:[{d:'CIÊNCIAS',p:'Gilmara'},{d:'CIÊNCIAS',p:'Gilmara'},{d:'PORTUGUÊS',p:'Jacilene'},{d:'LPT',p:'Lidiane'},{d:'LPT',p:'Lidiane'}],
+    3:[{d:'PORTUGUÊS',p:'Jacilene'},{d:'PORTUGUÊS',p:'Jacilene'},{d:'REL',p:'Regina'},{d:'MATEMÁTICA',p:'Jacó'},{d:'MATEMÁTICA',p:'Jacó'}],
+    4:[{d:'MATEMÁTICA',p:'Jacó'},{d:'ARTE',p:'Dôrinha'},{d:'ARTE',p:'Dôrinha'},{d:'INGLÊS',p:'Denise'},{d:'INGLÊS',p:'Denise'}],
+  },
+  '9ºV1': {
+    0:[{d:'LPT',p:'Jacilene'},{d:'LPT',p:'Jacilene'},{d:'GEOGRAFIA',p:'Ivonete'},{d:'GEOGRAFIA',p:'Ivonete'},{d:'REL',p:'Regina'}],
+    1:[{d:'PORTUGUÊS',p:'Lidiane'},{d:'PORTUGUÊS',p:'Lidiane'},{d:'PORTUGUÊS',p:'Lidiane'},{d:'HISTÓRIA',p:'Regina'},{d:'HISTÓRIA',p:'Regina'}],
+    2:[{d:'MATEMÁTICA',p:'Jacó'},{d:'MATEMÁTICA',p:'Jacó'},{d:'CIÊNCIAS',p:'Gilmara'},{d:'PORTUGUÊS',p:'Lidiane'},{d:'PORTUGUÊS',p:'Lidiane'}],
+    3:[{d:'MATEMÁTICA',p:'Jacó'},{d:'MATEMÁTICA',p:'Jacó'},{d:'CIÊNCIAS',p:'Gilmara'},{d:'CIÊNCIAS',p:'Gilmara'},{d:'INGLÊS',p:'Denise'}],
+    4:[{d:'EDF',p:'Naildes'},{d:'EDF',p:'Naildes'},{d:'INGLÊS',p:'Denise'},{d:'ARTE',p:'Dôrinha'},{d:'ARTE',p:'Dôrinha'}],
+  },
+};
+
+// =============================================================
+// ESTADO
+// =============================================================
+let currentPeriod = 'mat';
+let currentClass  = '6ºM1';
+let currentDay    = 0;
+let deferredPrompt = null;
+
+// =============================================================
+// HELPERS
+// =============================================================
+function getColor(d){
+  d = d.toUpperCase();
+  if(d.includes('MATEM'))  return 'mat';
+  if(d.includes('PORT'))   return 'port';
+  if(d.includes('HIST'))   return 'hist';
+  if(d.includes('GEOGR'))  return 'geo';
+  if(d.includes('CIÊN'))   return 'cie';
+  if(d==='EDF'||d.includes('EDUC')||d.includes('FÍSIC')) return 'edf';
+  if(d.includes('ARTE'))   return 'arte';
+  if(d.includes('ING'))    return 'ing';
+  if(d.includes('LPT')||d.includes('LITER')) return 'lpt';
+  if(d.includes('REL'))    return 'rel';
+  return '';
+}
+
+const LABELS = {
+  'EDF':'Educação Física',
+  'LPT':'Lit. e Prod. Textual',
+  'REL':'Ens. Religioso',
+};
+const label = d => LABELS[d] || d;
+
+// =============================================================
+// RENDER
+// =============================================================
+function renderClasses(){
+  const data = currentPeriod==='mat'?matutino:vespertino;
+  const el   = document.getElementById('classScroll');
+  el.innerHTML = '';
+  Object.keys(data).forEach(c=>{
+    const b = document.createElement('button');
+    b.className = 'class-chip'+(c===currentClass?' active':'');
+    b.textContent = c;
+    b.onclick = ()=>{ currentClass=c; renderClasses(); renderSchedule(); };
+    el.appendChild(b);
+  });
+}
+
+function renderSchedule(){
+  const data  = currentPeriod==='mat'?matutino:vespertino;
+  const times = currentPeriod==='mat'?MAT_TIMES:VES_TIMES;
+  const list  = document.getElementById('scheduleList');
+  list.innerHTML = '';
+  const aulas = ((data[currentClass]||{})[currentDay])||[];
+  if(!aulas.length){
+    list.innerHTML='<div class="empty-state"><div class="icon">📚</div><p>Sem aulas neste dia para esta turma.</p></div>';
+    return;
+  }
+  aulas.forEach((a,i)=>{
+    const c = document.createElement('div');
+    if(!a.d){
+      c.className = 'aula-card';
+      c.style.borderLeftColor = '#dde3f0';
+      c.innerHTML = `<div class="aula-num" style="background:#dde3f0;color:#5a6480">${i+1}</div><div class="aula-info"><div class="aula-time">${times[i]}</div></div>`;
+    } else {
+      c.className = `aula-card ${getColor(a.d)}`;
+      c.innerHTML = `<div class="aula-num">${i+1}</div><div class="aula-info"><div class="aula-time">${times[i]}</div><div class="aula-disciplina">${label(a.d)}</div><div class="aula-professor">${a.p}</div></div>`;
+    }
+    list.appendChild(c);
+  });
+}
+
+function renderLegend(){
+  const items=[
+    {s:'PORT',n:'Língua Portuguesa',c:'#3498db'},
+    {s:'MAT', n:'Matemática',       c:'#e74c3c'},
+    {s:'HIST',n:'História',         c:'#8e44ad'},
+    {s:'GEO', n:'Geografia',        c:'#27ae60'},
+    {s:'CIE', n:'Ciências',         c:'#16a085'},
+    {s:'EDF', n:'Educação Física',  c:'#e67e22'},
+    {s:'ARTE',n:'Arte',             c:'#e91e8c'},
+    {s:'ING', n:'Inglês',           c:'#f39c12'},
+    {s:'LPT', n:'Lit. Prod. Textual',c:'#2c3e50'},
+    {s:'REL', n:'Ens. Religioso',   c:'#7f8c8d'},
+  ];
+  const g = document.getElementById('legendGrid');
+  items.forEach(i=>{
+    const el=document.createElement('div');
+    el.className='legend-item';
+    el.innerHTML=`<div class="legend-dot" style="background:${i.c}"></div><span><strong>${i.s}</strong> ${i.n}</span>`;
+    g.appendChild(el);
+  });
+}
+
+function setPeriod(p){
+  currentPeriod=p;
+  currentClass=Object.keys(p==='mat'?matutino:vespertino)[0];
+  document.getElementById('btnMat').classList.toggle('active',p==='mat');
+  document.getElementById('btnVes').classList.toggle('active',p==='ves');
+  renderClasses(); renderSchedule();
+}
+
+function setDay(d){
+  currentDay=d;
+  document.querySelectorAll('.day-tab').forEach((t,i)=>t.classList.toggle('active',i===d));
+  renderSchedule();
+}
+
+// =============================================================
+// PWA
+// =============================================================
+function closeBanner(){ document.getElementById('installBanner').classList.remove('show'); }
+
+function handleInstall(){
+  const iOS=/iPad|iPhone|iPod/.test(navigator.userAgent)&&!window.MSStream;
+  if(iOS){ document.getElementById('iosModal').classList.add('show'); }
+  else if(deferredPrompt){ deferredPrompt.prompt(); deferredPrompt.userChoice.then(()=>{deferredPrompt=null;closeBanner();}); }
+  else { document.getElementById('iosModal').classList.add('show'); }
+}
+
+window.addEventListener('beforeinstallprompt',e=>{
+  e.preventDefault(); deferredPrompt=e;
+  setTimeout(()=>document.getElementById('installBanner').classList.add('show'),1500);
+});
+
+const iOS=/iPad|iPhone|iPod/.test(navigator.userAgent)&&!window.MSStream;
+const standalone=window.matchMedia('(display-mode:standalone)').matches||window.navigator.standalone;
+if(iOS&&!standalone) setTimeout(()=>document.getElementById('installBanner').classList.add('show'),2000);
+
+// Manifest
+const mf={name:'Horário Escolar 2026',short_name:'Horário',display:'standalone',background_color:'#1a3a6b',theme_color:'#1a3a6b',start_url:'.',icons:[{src:"data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%231a3a6b'/><text y='.9em' font-size='80' x='10'>📚</text></svg>",sizes:'512x512',type:'image/svg+xml'}]};
+document.getElementById('manifest-link').href=URL.createObjectURL(new Blob([JSON.stringify(mf)],{type:'application/json'}));
+
+// Service Worker
+if('serviceWorker' in navigator){
+  const sw=`const C='horario-v3';self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.add(location.href)));self.skipWaiting();});self.addEventListener('fetch',e=>{e.respondWith(caches.match(e.request).then(r=>r||fetch(e.request)));});`;
+  navigator.serviceWorker.register(URL.createObjectURL(new Blob([sw],{type:'application/javascript'}))).catch(()=>{});
+}
+
+// INIT
+renderClasses(); renderSchedule(); renderLegend();
+</script>
+</body>
+</html>
